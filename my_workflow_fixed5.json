@@ -1,0 +1,658 @@
+[
+  {
+    "updatedAt": "2026-05-05T02:15:49.664Z",
+    "createdAt": "2026-02-09T07:20:49.455Z",
+    "id": "ryuvLkdbqAEJAtkiv9GCh",
+    "name": "My workflow",
+    "description": null,
+    "active": false,
+    "isArchived": false,
+    "nodes": [
+      {
+        "parameters": {
+          "rule": {
+            "interval": [
+              {
+                "triggerAtHour": 8
+              }
+            ]
+          }
+        },
+        "type": "n8n-nodes-base.scheduleTrigger",
+        "typeVersion": 1.3,
+        "position": [
+          -160,
+          32
+        ],
+        "id": "30fc5b22-8d4f-49aa-be4b-514dbee01e6d",
+        "name": "Schedule Trigger"
+      },
+      {
+        "parameters": {
+          "operation": "append",
+          "documentId": {
+            "__rl": true,
+            "value": "https://docs.google.com/spreadsheets/d/1UQDaDfBeJ1ID_1-RHv47Dcf0anGV-5egD6nFToTYosI/edit?gid=0#gid=0",
+            "mode": "url"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": 1451693504,
+            "mode": "list",
+            "cachedResultName": "Checked EIOS",
+            "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UQDaDfBeJ1ID_1-RHv47Dcf0anGV-5egD6nFToTYosI/edit#gid=1451693504"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "Ngày": "={{$json.ngay}}",
+              "Stt": "=",
+              "Nội dung": "={{$json.noi_dung}}",
+              "Nguồn thông báo": "={{$json.nguon_thong_bao}}",
+              "Thời gian xảy ra": "={{$json.thoi_gian_xay_ra}}",
+              "Địa điểm xảy ra": "={{$json.dia_diem_xay_ra}}",
+              "Số mắc/ chết/nhập viện hoặc khả năng lây lan": "={{$json.so_mac_chet_nhap_vien}}",
+              "Khu vực": "={{$json.khu_vuc}}",
+              "Link": "={{$json.link}}"
+            },
+            "matchingColumns": [],
+            "schema": [
+              {
+                "id": "Ngày",
+                "displayName": "Ngày",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Stt",
+                "displayName": "Stt",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Nội dung",
+                "displayName": "Nội dung",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Nguồn thông báo",
+                "displayName": "Nguồn thông báo",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Thời gian xảy ra",
+                "displayName": "Thời gian xảy ra",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Địa điểm xảy ra",
+                "displayName": "Địa điểm xảy ra",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Số mắc/ chết/nhập viện hoặc khả năng lây lan",
+                "displayName": "Số mắc/ chết/nhập viện hoặc khả năng lây lan",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Khu vực",
+                "displayName": "Khu vực",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Link",
+                "displayName": "Link",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": false
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.7,
+        "position": [
+          2416,
+          208
+        ],
+        "id": "debe6e50-4e49-486a-8d3c-947e960b9e3b",
+        "name": "Append row in sheet",
+        "credentials": {
+          "googleSheetsOAuth2Api": {
+            "id": "fgIHDRjmqbTU0juq",
+            "name": "Google Sheets account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 3
+            },
+            "conditions": [
+              {
+                "id": "e5fdbb30-b511-4895-85e3-cd2491e7bfa0",
+                "leftValue": "={{$json.isEBS}}",
+                "rightValue": "{{true}}",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.3,
+        "position": [
+          2032,
+          48
+        ],
+        "id": "5418326a-8759-4409-aeaa-ae5b6e9d2610",
+        "name": "If"
+      },
+      {
+        "parameters": {},
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1,
+        "position": [
+          2192,
+          208
+        ],
+        "id": "82397045-85d1-4443-b593-f97beefbe13e",
+        "name": "No Operation, do nothing"
+      },
+      {
+        "parameters": {
+          "options": {
+            "reset": false
+          }
+        },
+        "type": "n8n-nodes-base.splitInBatches",
+        "typeVersion": 3,
+        "position": [
+          1008,
+          32
+        ],
+        "id": "0d334c17-4075-4915-ad49-324bc416078b",
+        "name": "Loop Over Items"
+      },
+      {
+        "parameters": {},
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1,
+        "position": [
+          1200,
+          -96
+        ],
+        "id": "3ab8de47-f494-4235-8d3a-9d7fcdf082c8",
+        "name": "done"
+      },
+      {
+        "parameters": {
+          "operation": "append",
+          "documentId": {
+            "__rl": true,
+            "value": "1UQDaDfBeJ1ID_1-RHv47Dcf0anGV-5egD6nFToTYosI",
+            "mode": "list",
+            "cachedResultName": "EIOS",
+            "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UQDaDfBeJ1ID_1-RHv47Dcf0anGV-5egD6nFToTYosI/edit?usp=drivesdk"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "gid=0",
+            "mode": "list",
+            "cachedResultName": "EIOSraw",
+            "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UQDaDfBeJ1ID_1-RHv47Dcf0anGV-5egD6nFToTYosI/edit#gid=0"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "link": "={{ $json.link }}",
+              "pubDate": "={{ $json.pubDate }}",
+              "guid": "={{ $json.guid }}",
+              "date": "={{ $json.isoDate }}",
+              "title": "={{ $json.title }}",
+              "content": "={{ $json.content }}"
+            },
+            "matchingColumns": [],
+            "schema": [
+              {
+                "id": "title",
+                "displayName": "title",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "link",
+                "displayName": "link",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "pubDate",
+                "displayName": "pubDate",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "content",
+                "displayName": "content",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "guid",
+                "displayName": "guid",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "date",
+                "displayName": "date",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": false
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.7,
+        "position": [
+          736,
+          32
+        ],
+        "id": "a17c8ccd-387e-4d06-ab88-99c3bea4d189",
+        "name": "Append row in sheet1",
+        "credentials": {
+          "googleSheetsOAuth2Api": {
+            "id": "fgIHDRjmqbTU0juq",
+            "name": "Google Sheets account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "jsCode": "const rssItems = $input.all();\n\nif (!rssItems || rssItems.length === 0) {\n  return [{ json: { error: 'No RSS items found' } }];\n}\n\nlet buildGuidItems = [];\ntry {\n  buildGuidItems = $items('Danh sách Guid trong sheet', 0, 0) || [];\n} catch (e) {\n  // Node chưa chạy hoặc sheet rỗng — coi tất cả là mới\n  buildGuidItems = [];\n}\n\nif (buildGuidItems.length === 0) {\n  return rssItems;\n}\n\nconst existingGuidsRaw = buildGuidItems[0].json.existingGuids || [];\nconst existingGuids = new Set(\n  Array.isArray(existingGuidsRaw)\n    ? existingGuidsRaw\n    : Object.values(existingGuidsRaw)\n);\n\nconst newItems = rssItems.filter(item => {\n  const guid = item.json.guid;\n  return guid && !existingGuids.has(guid);\n});\n\nconsole.log('RSS total:', rssItems.length);\nconsole.log('Existing GUIDs:', existingGuids.size);\nconsole.log('New items:', newItems.length);\n\nreturn newItems;\n"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          496,
+          32
+        ],
+        "id": "9efa13db-8c67-423e-bb7f-39ba6993eacb",
+        "name": "Lọc trùng"
+      },
+      {
+        "parameters": {
+          "jsCode": "const guidSet = new Set();\n\nfor (const item of items) {\n  if (item.json.guid) {\n    guidSet.add(item.json.guid);\n  }\n}\n\nreturn [{\n  json: {\n    existingGuids: Array.from(guidSet)\n  }\n}];"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          368,
+          -112
+        ],
+        "id": "cfab589a-0d0d-4bfa-b45b-90890647232b",
+        "name": "Danh sách Guid trong sheet"
+      },
+      {
+        "parameters": {
+          "documentId": {
+            "__rl": true,
+            "value": "https://docs.google.com/spreadsheets/d/1UQDaDfBeJ1ID_1-RHv47Dcf0anGV-5egD6nFToTYosI/edit?gid=0#gid=0",
+            "mode": "url"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "EIOSraw",
+            "mode": "name"
+          },
+          "options": {
+            "dataLocationOnSheet": {
+              "values": {
+                "rangeDefinition": "specifyRangeA1",
+                "range": "E1:E"
+              }
+            }
+          }
+        },
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.7,
+        "position": [
+          176,
+          -112
+        ],
+        "id": "a7b5de7a-188e-493a-9c61-8c63f4409a89",
+        "name": "Lấy thông tin trong file google sheet",
+        "executeOnce": true,
+        "credentials": {
+          "googleSheetsOAuth2Api": {
+            "id": "fgIHDRjmqbTU0juq",
+            "name": "Google Sheets account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "url": "https://eios.who.int/portal/api/api/rssfeed/1762660834372?pinned=false&token=0ED0A53C-8043-421D-B6B1-5F04720E4B10",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.rssFeedRead",
+        "typeVersion": 1.2,
+        "position": [
+          16,
+          32
+        ],
+        "id": "b960e73b-e0d8-410a-805c-a0c37e2a1cb3",
+        "name": "EIOS RSS read"
+      },
+      {
+        "parameters": {
+          "jsCode": "const raw = (\n  typeof $json.content === 'string' ? $json.content :\n  $json.text ??\n  $json.content?.parts?.[0]?.text ??\n  ''\n).toString();\n\nconst rssLink    = $json.link    ?? '';\nconst rssTitle   = $json.title   ?? '';\nconst rssPubDate = $json.pubDate ?? '';\nconst rssGuid    = $json.guid    ?? '';\n\nfunction tryParse(s) {\n  try { return JSON.parse(s.trim()); } catch(_) { return null; }\n}\n\n// Bước 2: state-machine sanitizer\n// Đi từng ký tự, nếu đang trong string mà gặp \" không phải kết thúc thì tự escape\nfunction sanitizeAndParse(s) {\n  // Chuẩn hoá curly/smart quotes về straight quote\n  s = s.replace(/[\\u201C\\u201D]/g, '\"').replace(/[\\u2018\\u2019]/g, \"'\");\n  let out = '', inStr = false, i = 0;\n  while (i < s.length) {\n    const ch = s[i];\n    if (inStr) {\n      if (ch === '\\\\') { out += ch + (s[i+1] || ''); i += 2; continue; }\n      if (ch === '\"') {\n        // Nhìn về phía trước (bỏ qua space/tab) để xem có phải đóng string không\n        let j = i + 1;\n        while (j < s.length && (s[j] === ' ' || s[j] === '\\t')) j++;\n        const next = s[j] || '}';\n        if (/[:,\\}\\]]/.test(next)) { inStr = false; out += ch; }\n        else { out += '\\\\\"'; } // quote nằm trong nội dung → escape\n      } else { out += ch; }\n    } else {\n      if (ch === '\"') { inStr = true; out += ch; }\n      else { out += ch; }\n    }\n    i++;\n  }\n  return tryParse(out);\n}\n\n// Bước 3: tìm trong ```json ... ``` block\nfunction extractFromCodeBlock(s) {\n  const m = s.match(/```(?:json)?\\s*([\\s\\S]*?)```/);\n  if (!m) return null;\n  return tryParse(m[1]) || sanitizeAndParse(m[1]);\n}\n\n// Bước 4: regex per-field — fallback cuối, chịu được mọi JSON dạng tệ nhất\nfunction extractByRegex(s) {\n  // isEBS chấp nhận cả boolean lẫn string \"true\"/\"false\"\n  const ebsM = s.match(/\"isEBS\"\\s*:\\s*(true|false|\"true\"|\"false\")/i);\n  if (!ebsM) return null;\n  const isEBS = ebsM[1] === 'true' || ebsM[1] === '\"true\"';\n  const getStr = (key) => {\n    const m = s.match(new RegExp('\"' + key + '\"\\\\s*:\\\\s*\"((?:[^\"\\\\\\\\]|\\\\\\\\.)*?)(?:\"|$)'));\n    return m ? m[1] : '';\n  };\n  return {\n    isEBS,\n    ngay: getStr('ngay'), noi_dung: getStr('noi_dung'),\n    nguon_thong_bao: getStr('nguon_thong_bao'), thoi_gian_xay_ra: getStr('thoi_gian_xay_ra'),\n    dia_diem_xay_ra: getStr('dia_diem_xay_ra'), so_mac_chet_nhap_vien: getStr('so_mac_chet_nhap_vien'),\n    khu_vuc: getStr('khu_vuc'),\n  };\n}\n\nconst cleaned = raw.trim();\nlet aiData = tryParse(cleaned)\n  || sanitizeAndParse(cleaned)\n  || extractFromCodeBlock(raw)\n  || extractByRegex(raw);\n\nif (!aiData) {\n  return [{ json: {\n    isEBS: false, ngay: '', noi_dung: '[PARSE ERROR - xem ai_raw]',\n    nguon_thong_bao: '', thoi_gian_xay_ra: '', dia_diem_xay_ra: '',\n    so_mac_chet_nhap_vien: '', khu_vuc: '',\n    ai_raw: raw, ai_parse_error: cleaned.slice(0, 300),\n    link: rssLink, title: rssTitle, pubDate: rssPubDate, guid: rssGuid,\n  }}];\n}\n\nreturn [{\n  json: {\n    isEBS:                 aiData.isEBS === true || aiData.isEBS === 'true',\n    ngay:                  aiData.ngay ?? '',\n    noi_dung:              aiData.noi_dung ?? '',\n    nguon_thong_bao:       aiData.nguon_thong_bao ?? '',\n    thoi_gian_xay_ra:      aiData.thoi_gian_xay_ra ?? '',\n    dia_diem_xay_ra:       aiData.dia_diem_xay_ra ?? '',\n    so_mac_chet_nhap_vien: aiData.so_mac_chet_nhap_vien ?? '',\n    khu_vuc:               aiData.khu_vuc ?? '',\n    ai_raw:                raw,\n    link:    rssLink,\n    title:   rssTitle,\n    pubDate: rssPubDate,\n    guid:    rssGuid,\n  }\n}];\n"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1856,
+          48
+        ],
+        "id": "2ae1f95d-ec2d-4e11-9e59-e9e559fc726f",
+        "name": "EBScheck"
+      },
+      {
+        "parameters": {
+          "modelId": {
+            "__rl": true,
+            "mode": "list",
+            "value": "qwen2.5:7b"
+          },
+          "messages": {
+            "values": [
+              {
+                "content": "=Bạn là chuyên gia giám sát dịch bệnh Bộ Y tế Việt Nam. Phân tích bài báo dưới đây và xác định có phải sự kiện EBS theo Quyết định 2018/QĐ-BYT ngày 28/3/2018.\n\nSự kiện phải báo cáo EBS khi thuộc một trong các trường hợp:\n1. Bệnh truyền nhiễm nhóm A (bại liệt, cúm A/H5N1, SARS, Ebola, dịch hạch, tả, đậu mùa...)\n2. Bệnh truyền nhiễm có số mắc hoặc tử vong tăng bất thường so với cùng kỳ năm trước\n3. Bệnh/hội chứng lạ chưa rõ nguyên nhân có tỷ lệ tử vong cao\n4. Ngộ độc thực phẩm từ 5 người trở lên hoặc có tử vong\n5. Cụm ca bệnh bất thường tại trường học, khu công nghiệp, cộng đồng\n6. Sự kiện có nguy cơ lây lan nhanh hoặc ảnh hưởng sức khỏe cộng đồng diện rộng\n\n---\nTiêu đề: {{ $json.title }}\n\nNội dung: {{ $json.content }}\n---\n\nQUY TẮC BẮT BUỘC:\n- Chỉ xuất JSON thuần túy, KHÔNG có text giải thích trước hoặc sau\n- KHÔNG dùng tiếng Trung, chỉ dùng tiếng Việt trong các giá trị\n- Các giá trị chuỗi KHÔNG được chứa ký tự xuống dòng\n- Nếu không phải EBS thì isEBS là false và các trường còn lại để chuỗi rỗng\n\nCHỈ trả về đúng 1 dòng JSON này:\n{\"isEBS\":true,\"ngay\":\"YYYY-MM-DD\",\"noi_dung\":\"tóm tắt ngắn tiếng Việt\",\"nguon_thong_bao\":\"tên nguồn\",\"thoi_gian_xay_ra\":\"thời gian\",\"dia_diem_xay_ra\":\"địa điểm\",\"so_mac_chet_nhap_vien\":\"số ca\",\"khu_vuc\":\"khu vực\"}",
+                "role": "user"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.ollama",
+        "typeVersion": 1,
+        "position": [
+          1584,
+          48
+        ],
+        "id": "a3e74d7f-5df2-456d-bded-a1bc4092e92e",
+        "name": "Message a model",
+        "credentials": {
+          "ollamaApi": {
+            "id": "eukDpQjxghwuiPlU",
+            "name": "Ollama account"
+          }
+        }
+      }
+    ],
+    "connections": {
+      "Schedule Trigger": {
+        "main": [
+          [
+            {
+              "node": "EIOS RSS read",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "If": {
+        "main": [
+          [
+            {
+              "node": "Append row in sheet",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "No Operation, do nothing",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Append row in sheet": {
+        "main": [
+          [
+            {
+              "node": "Loop Over Items",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Loop Over Items": {
+        "main": [
+          [
+            {
+              "node": "done",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Message a model",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "No Operation, do nothing": {
+        "main": [
+          [
+            {
+              "node": "Loop Over Items",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Append row in sheet1": {
+        "main": [
+          [
+            {
+              "node": "Loop Over Items",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Lọc trùng": {
+        "main": [
+          [
+            {
+              "node": "Append row in sheet1",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Danh sách Guid trong sheet": {
+        "main": [
+          [
+            {
+              "node": "Lọc trùng",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Lấy thông tin trong file google sheet": {
+        "main": [
+          [
+            {
+              "node": "Danh sách Guid trong sheet",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "EIOS RSS read": {
+        "main": [
+          [
+            {
+              "node": "Lấy thông tin trong file google sheet",
+              "type": "main",
+              "index": 0
+            },
+            {
+              "node": "Lọc trùng",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "EBScheck": {
+        "main": [
+          [
+            {
+              "node": "If",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Message a model": {
+        "main": [
+          [
+            {
+              "node": "EBScheck",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1",
+      "binaryMode": "separate",
+      "availableInMCP": false
+    },
+    "staticData": null,
+    "meta": {
+      "templateCredsSetupCompleted": true
+    },
+    "pinData": {},
+    "versionId": "5e6adb5f-c00c-406a-856f-82a1356d33bf",
+    "activeVersionId": null,
+    "versionCounter": 528,
+    "triggerCount": 0,
+    "tags": [],
+    "shared": [
+      {
+        "updatedAt": "2026-02-09T07:20:49.457Z",
+        "createdAt": "2026-02-09T07:20:49.457Z",
+        "role": "workflow:owner",
+        "workflowId": "ryuvLkdbqAEJAtkiv9GCh",
+        "projectId": "Aa0mNuknrO14vIOD",
+        "project": {
+          "updatedAt": "2026-02-09T07:12:04.074Z",
+          "createdAt": "2026-02-09T04:09:51.071Z",
+          "id": "Aa0mNuknrO14vIOD",
+          "name": "Ky Minh <nguyenkynhatminh2796@gmail.com>",
+          "type": "personal",
+          "icon": null,
+          "description": null,
+          "creatorId": "2a0f348e-052f-48e9-bd16-276c16873cd3"
+        }
+      }
+    ]
+  }
+]

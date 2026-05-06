@@ -1,0 +1,83 @@
+{
+  "name": "SLM Summarize & Classify",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "process-text",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:3456/summarize",
+        "sendBody": true,
+        "bodyContentType": "json",
+        "body": {
+          "text": "={{ $json.body.text }}"
+        },
+        "options": {}
+      },
+      "id": "summarize-node",
+      "name": "Summarize",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:3456/classify",
+        "sendBody": true,
+        "bodyContentType": "json",
+        "body": {
+          "text": "={{ $json.body.text }}",
+          "categories": "={{ $json.body.categories || ['positive', 'negative', 'neutral'] }}"
+        },
+        "options": {}
+      },
+      "id": "classify-node",
+      "name": "Classify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 400]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { summary: $('Summarize').item.json.summary, category: $('Classify').item.json.category } }}",
+        "options": {}
+      },
+      "id": "respond-node",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [720, 300]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          { "node": "Summarize", "type": "main", "index": 0 },
+          { "node": "Classify", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Summarize": {
+      "main": [[{ "node": "Respond", "type": "main", "index": 0 }]]
+    },
+    "Classify": {
+      "main": [[{ "node": "Respond", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}
