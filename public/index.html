@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EBS Monitor</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; padding: 20px; min-height: 100vh; }
+    h1 { font-size: 1.3rem; color: #38bdf8; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+    h1 span { font-size: 1.4rem; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: #1e293b; border-radius: 12px; padding: 18px; }
+    .card-title { font-size: 0.78rem; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 14px; }
+    .svc-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #1e3a5f33; }
+    .svc-row:last-child { border-bottom: none; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #334155; flex-shrink: 0; transition: background 0.3s; }
+    .dot.ok { background: #22c55e; box-shadow: 0 0 6px #22c55e88; }
+    .dot.err { background: #ef4444; }
+    .dot.checking { background: #f59e0b; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    .svc-name { flex: 1; font-size: 0.9rem; }
+    .svc-port { font-size: 0.78rem; color: #475569; }
+    .svc-link { font-size: 0.78rem; color: #38bdf8; text-decoration: none; }
+    .svc-link:hover { text-decoration: underline; }
+    label { font-size: 0.82rem; color: #64748b; display: block; margin-bottom: 6px; }
+    input[type=password], input[type=text] {
+      width: 100%; background: #0f172a; border: 1px solid #334155; color: #e2e8f0;
+      padding: 9px 12px; border-radius: 8px; font-size: 0.88rem;
+    }
+    input:focus { outline: none; border-color: #38bdf8; }
+    .btn { background: #0ea5e9; color: white; border: none; padding: 8px 18px; border-radius: 8px; cursor: pointer; font-size: 0.88rem; font-weight: 500; transition: background 0.2s; }
+    .btn:hover { background: #0284c7; }
+    .btn:disabled { background: #334155; color: #64748b; cursor: not-allowed; }
+    .btn-sm { padding: 5px 14px; font-size: 0.82rem; }
+    .btn-ghost { background: transparent; border: 1px solid #334155; color: #94a3b8; }
+    .btn-ghost:hover { background: #1e3a5f; border-color: #38bdf8; color: #e2e8f0; }
+    .btn-green { background: #16a34a; }
+    .btn-green:hover { background: #15803d; }
+    .wf-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid #1e3a5f55; }
+    .wf-row:last-child { border-bottom: none; }
+    .wf-name { font-size: 0.9rem; }
+    .badge { display: inline-block; font-size: 0.7rem; padding: 2px 8px; border-radius: 99px; margin-left: 8px; }
+    .badge.on { background: #16a34a22; color: #4ade80; border: 1px solid #16a34a44; }
+    .badge.off { background: #ef444422; color: #f87171; border: 1px solid #ef444444; }
+    .wf-actions { display: flex; gap: 6px; }
+    .log-box { background: #0f172a; border-radius: 8px; padding: 12px; min-height: 64px; font-family: monospace; font-size: 0.8rem; color: #94a3b8; line-height: 1.6; }
+    .log-entry { padding: 2px 0; }
+    .log-entry.ok { color: #4ade80; }
+    .log-entry.err { color: #f87171; }
+    .log-entry.warn { color: #fbbf24; }
+    .muted { color: #475569; font-size: 0.85rem; }
+    .row-btns { display: flex; gap: 8px; margin-top: 12px; }
+    #refresh-timer { font-size: 0.75rem; color: #334155; margin-left: auto; }
+  </style>
+</head>
+<body>
+  <h1><span>🔬</span> EBS Monitor Dashboard</h1>
+
+  <div class="grid">
+    <!-- Service Status -->
+    <div class="card">
+      <div class="card-title">Trạng thái dịch vụ <span id="refresh-timer"></span></div>
+      <div class="svc-row">
+        <div class="dot checking" id="dot-ollama"></div>
+        <span class="svc-name">Ollama (AI Engine)</span>
+        <a href="http://localhost:11434" target="_blank" class="svc-link">:11434</a>
+      </div>
+      <div class="svc-row">
+        <div class="dot checking" id="dot-slm"></div>
+        <span class="svc-name">SLM Bridge (API)</span>
+        <a href="http://localhost:3456/health" target="_blank" class="svc-link">:3456</a>
+      </div>
+      <div class="svc-row">
+        <div class="dot checking" id="dot-n8n"></div>
+        <span class="svc-name">n8n (Workflow)</span>
+        <a href="http://localhost:5678" target="_blank" class="svc-link">:5678</a>
+      </div>
+      <div class="row-btns">
+        <button class="btn btn-sm btn-ghost" onclick="refreshStatus()">↻ Làm mới</button>
+      </div>
+    </div>
+
+    <!-- API Key -->
+    <div class="card">
+      <div class="card-title">n8n API Key</div>
+      <label>Lấy tại: n8n → Settings → n8n API → Create API Key</label>
+      <input type="password" id="apiKey" placeholder="Dán API key vào đây..." autocomplete="off" />
+      <div class="row-btns">
+        <button class="btn btn-sm" onclick="saveAndLoad()">Lưu & tải workflow</button>
+        <button class="btn btn-sm btn-ghost" onclick="toggleKeyVisibility()">👁</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Workflows -->
+  <div class="card" style="margin-top:16px">
+    <div class="card-title">Workflows</div>
+    <div id="wf-list"><span class="muted">Nhập API key để xem danh sách workflow.</span></div>
+  </div>
+
+  <!-- Log -->
+  <div class="card" style="margin-top:16px">
+    <div class="card-title">Nhật ký hoạt động</div>
+    <div class="log-box" id="log"><span class="muted">—</span></div>
+  </div>
+
+  <script>
+    let apiKey = localStorage.getItem('n8n_api_key') || '';
+    let refreshCountdown = 30;
+
+    if (apiKey) {
+      document.getElementById('apiKey').value = apiKey;
+      loadWorkflows();
+    }
+    refreshStatus();
+    setInterval(() => {
+      refreshCountdown--;
+      document.getElementById('refresh-timer').textContent = `(tự làm mới sau ${refreshCountdown}s)`;
+      if (refreshCountdown <= 0) { refreshStatus(); refreshCountdown = 30; }
+    }, 1000);
+
+    function toggleKeyVisibility() {
+      const inp = document.getElementById('apiKey');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    async function refreshStatus() {
+      refreshCountdown = 30;
+      setDot('dot-ollama', null);
+      setDot('dot-slm', null);
+      setDot('dot-n8n', null);
+      try {
+        const r = await fetch('/api/status');
+        const s = await r.json();
+        setDot('dot-ollama', s.ollama);
+        setDot('dot-slm', s.slmBridge);
+        setDot('dot-n8n', s.n8n);
+      } catch (e) {
+        addLog('Lỗi kiểm tra trạng thái: ' + e.message, 'err');
+      }
+    }
+
+    function setDot(id, state) {
+      const el = document.getElementById(id);
+      if (state === null) { el.className = 'dot checking'; return; }
+      el.className = 'dot ' + (state ? 'ok' : 'err');
+    }
+
+    function saveAndLoad() {
+      apiKey = document.getElementById('apiKey').value.trim();
+      if (!apiKey) return addLog('Vui lòng nhập API key', 'warn');
+      localStorage.setItem('n8n_api_key', apiKey);
+      addLog('Đã lưu API key. Đang tải danh sách workflow...', 'ok');
+      loadWorkflows();
+    }
+
+    async function loadWorkflows() {
+      if (!apiKey) return;
+      const list = document.getElementById('wf-list');
+      list.innerHTML = '<span class="muted">Đang tải...</span>';
+      try {
+        const r = await fetch('/api/workflows', { headers: { 'X-N8N-API-KEY': apiKey } });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const body = await r.json();
+        const workflows = body.data || body || [];
+        if (!workflows.length) {
+          list.innerHTML = '<span class="muted">Không có workflow nào.</span>';
+          return;
+        }
+        list.innerHTML = workflows.map(wf => `
+          <div class="wf-row">
+            <div>
+              <span class="wf-name">${esc(wf.name)}</span>
+              <span class="badge ${wf.active ? 'on' : 'off'}">${wf.active ? 'Active' : 'Inactive'}</span>
+            </div>
+            <div class="wf-actions">
+              <button class="btn btn-sm btn-green" onclick="runWorkflow('${wf.id}', '${esc(wf.name)}', this)">▶ Chạy</button>
+              <a href="http://localhost:5678/workflow/${wf.id}" target="_blank">
+                <button class="btn btn-sm btn-ghost">Mở n8n</button>
+              </a>
+            </div>
+          </div>
+        `).join('');
+        addLog(`Đã tải ${workflows.length} workflow.`, 'ok');
+      } catch (e) {
+        list.innerHTML = `<span style="color:#f87171">Lỗi: ${e.message}</span>`;
+        addLog('Không tải được workflow: ' + e.message, 'err');
+      }
+    }
+
+    async function runWorkflow(id, name, btn) {
+      btn.disabled = true;
+      const orig = btn.textContent;
+      btn.textContent = '...';
+      addLog(`Đang trigger "${name}"...`);
+      try {
+        const r = await fetch(`/api/workflows/${id}/run`, {
+          method: 'POST',
+          headers: { 'X-N8N-API-KEY': apiKey, 'Content-Type': 'application/json' },
+          body: '{}'
+        });
+        const data = await r.json();
+        if (r.ok) {
+          const execId = data.executionId || (data.data && data.data.executionId) || data.id || '';
+          addLog(`✓ Đã trigger "${name}"${execId ? ' — Execution: ' + execId : ''}`, 'ok');
+        } else {
+          const msg = data.message || data.error || JSON.stringify(data).slice(0, 120);
+          addLog(`⚠ "${name}": ${msg} → <a href="http://localhost:5678/workflow/${id}" target="_blank" style="color:#38bdf8">Mở n8n chạy thủ công</a>`, 'warn');
+        }
+      } catch (e) {
+        addLog(`Lỗi kết nối: ${e.message}`, 'err');
+      }
+      btn.disabled = false;
+      btn.textContent = orig;
+    }
+
+    const logEl = document.getElementById('log');
+    function addLog(msg, type = '') {
+      if (logEl.querySelector('.muted')) logEl.innerHTML = '';
+      const div = document.createElement('div');
+      div.className = 'log-entry ' + type;
+      const time = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      div.innerHTML = `<span style="color:#334155">${time}</span> ${msg}`;
+      logEl.insertBefore(div, logEl.firstChild);
+      if (logEl.children.length > 30) logEl.removeChild(logEl.lastChild);
+    }
+
+    function esc(str) {
+      return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+  </script>
+</body>
+</html>
