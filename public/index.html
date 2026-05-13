@@ -4,139 +4,447 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EBS Monitor</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; padding: 20px; min-height: 100vh; }
-    h1 { font-size: 1.3rem; color: #38bdf8; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
-    h1 span { font-size: 1.4rem; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
-    .card { background: #1e293b; border-radius: 12px; padding: 18px; }
-    .card-title { font-size: 0.78rem; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 14px; }
-    .svc-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #1e3a5f33; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
+
+    /* ── Header ── */
+    .header { background: #1e293b; border-bottom: 1px solid #334155; padding: 14px 24px; display: flex; align-items: center; gap: 12px; }
+    .header h1 { font-size: 1.1rem; color: #38bdf8; font-weight: 600; }
+    .header .sub { font-size: 0.78rem; color: #475569; margin-left: auto; }
+
+    /* ── Tab nav ── */
+    .tab-nav { display: flex; gap: 2px; background: #0f172a; padding: 0 24px; border-bottom: 1px solid #1e293b; }
+    .tab-btn { padding: 12px 18px; font-size: 0.85rem; color: #64748b; border: none; background: none; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s; white-space: nowrap; }
+    .tab-btn:hover { color: #94a3b8; }
+    .tab-btn.active { color: #38bdf8; border-bottom-color: #38bdf8; }
+    .tab-badge { display: inline-block; background: #ef444422; color: #f87171; border: 1px solid #ef444444; font-size: 0.65rem; padding: 1px 6px; border-radius: 99px; margin-left: 5px; }
+
+    /* ── Content ── */
+    .tab-content { display: none; padding: 20px 24px; }
+    .tab-content.active { display: block; }
+
+    /* ── Cards ── */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+    @media (max-width: 800px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+    .card { background: #1e293b; border-radius: 10px; padding: 16px; }
+    .card-title { font-size: 0.72rem; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 14px; }
+
+    /* ── Service status ── */
+    .svc-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #1e3a5f22; }
     .svc-row:last-child { border-bottom: none; }
     .dot { width: 9px; height: 9px; border-radius: 50%; background: #334155; flex-shrink: 0; transition: background 0.3s; }
-    .dot.ok { background: #22c55e; box-shadow: 0 0 6px #22c55e88; }
+    .dot.ok  { background: #22c55e; box-shadow: 0 0 6px #22c55e88; }
     .dot.err { background: #ef4444; }
     .dot.checking { background: #f59e0b; animation: pulse 1s infinite; }
     @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
-    .svc-name { flex: 1; font-size: 0.9rem; }
-    .svc-port { font-size: 0.78rem; color: #475569; }
+    .svc-name { flex: 1; font-size: 0.88rem; }
     .svc-link { font-size: 0.78rem; color: #38bdf8; text-decoration: none; }
     .svc-link:hover { text-decoration: underline; }
-    label { font-size: 0.82rem; color: #64748b; display: block; margin-bottom: 6px; }
-    input[type=password], input[type=text] {
-      width: 100%; background: #0f172a; border: 1px solid #334155; color: #e2e8f0;
-      padding: 9px 12px; border-radius: 8px; font-size: 0.88rem;
-    }
-    input:focus { outline: none; border-color: #38bdf8; }
-    .btn { background: #0ea5e9; color: white; border: none; padding: 8px 18px; border-radius: 8px; cursor: pointer; font-size: 0.88rem; font-weight: 500; transition: background 0.2s; }
+
+    /* ── Buttons ── */
+    .btn { background: #0ea5e9; color: white; border: none; padding: 7px 16px; border-radius: 7px; cursor: pointer; font-size: 0.84rem; font-weight: 500; transition: background 0.2s; }
     .btn:hover { background: #0284c7; }
     .btn:disabled { background: #334155; color: #64748b; cursor: not-allowed; }
-    .btn-sm { padding: 5px 14px; font-size: 0.82rem; }
+    .btn-sm { padding: 5px 12px; font-size: 0.78rem; }
     .btn-ghost { background: transparent; border: 1px solid #334155; color: #94a3b8; }
     .btn-ghost:hover { background: #1e3a5f; border-color: #38bdf8; color: #e2e8f0; }
-    .btn-green { background: #16a34a; }
-    .btn-green:hover { background: #15803d; }
-    .wf-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid #1e3a5f55; }
+    .btn-green { background: #16a34a; } .btn-green:hover { background: #15803d; }
+    .btn-red   { background: #dc2626; } .btn-red:hover   { background: #b91c1c; }
+    .row-btns { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+
+    /* ── Inputs ── */
+    label { font-size: 0.8rem; color: #64748b; display: block; margin-bottom: 5px; }
+    input[type=password], input[type=text], input[type=email], select {
+      width: 100%; background: #0f172a; border: 1px solid #334155; color: #e2e8f0;
+      padding: 8px 11px; border-radius: 7px; font-size: 0.86rem;
+    }
+    input:focus, select:focus { outline: none; border-color: #38bdf8; }
+
+    /* ── Workflow list ── */
+    .wf-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #1e3a5f44; }
     .wf-row:last-child { border-bottom: none; }
-    .wf-name { font-size: 0.9rem; }
-    .badge { display: inline-block; font-size: 0.7rem; padding: 2px 8px; border-radius: 99px; margin-left: 8px; }
-    .badge.on { background: #16a34a22; color: #4ade80; border: 1px solid #16a34a44; }
+    .wf-name { font-size: 0.88rem; }
+    .badge { display: inline-block; font-size: 0.68rem; padding: 2px 7px; border-radius: 99px; margin-left: 7px; }
+    .badge.on  { background: #16a34a22; color: #4ade80; border: 1px solid #16a34a44; }
     .badge.off { background: #ef444422; color: #f87171; border: 1px solid #ef444444; }
     .wf-actions { display: flex; gap: 6px; }
-    .log-box { background: #0f172a; border-radius: 8px; padding: 12px; min-height: 64px; font-family: monospace; font-size: 0.8rem; color: #94a3b8; line-height: 1.6; }
+
+    /* ── Log box ── */
+    .log-box { background: #0f172a; border-radius: 7px; padding: 11px; min-height: 60px; font-family: monospace; font-size: 0.78rem; color: #94a3b8; line-height: 1.65; max-height: 220px; overflow-y: auto; }
     .log-entry { padding: 2px 0; }
-    .log-entry.ok { color: #4ade80; }
-    .log-entry.err { color: #f87171; }
+    .log-entry.ok   { color: #4ade80; }
+    .log-entry.err  { color: #f87171; }
     .log-entry.warn { color: #fbbf24; }
-    .muted { color: #475569; font-size: 0.85rem; }
-    .row-btns { display: flex; gap: 8px; margin-top: 12px; }
-    #refresh-timer { font-size: 0.75rem; color: #334155; margin-left: auto; }
+    .muted { color: #475569; font-size: 0.84rem; }
+
+    /* ── Execution history table ── */
+    .exec-filters { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
+    .filter-btn { padding: 4px 14px; font-size: 0.78rem; border-radius: 99px; border: 1px solid #334155; background: transparent; color: #64748b; cursor: pointer; transition: all 0.15s; }
+    .filter-btn.active { background: #1e40af22; border-color: #3b82f6; color: #93c5fd; }
+    .filter-btn.f-err.active { background: #7f1d1d22; border-color: #ef4444; color: #fca5a5; }
+    .filter-btn.f-ok.active  { background: #14532d22; border-color: #22c55e; color: #86efac; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th { text-align: left; padding: 8px 10px; color: #475569; font-weight: 600; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #334155; }
+    td { padding: 9px 10px; border-bottom: 1px solid #1e293b; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #1e293b55; }
+    .status-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 0.75rem; padding: 2px 9px; border-radius: 99px; font-weight: 500; }
+    .status-pill.success { background: #14532d33; color: #86efac; border: 1px solid #16a34a44; }
+    .status-pill.error   { background: #7f1d1d33; color: #fca5a5; border: 1px solid #ef444444; }
+    .status-pill.running { background: #1e3a8a33; color: #93c5fd; border: 1px solid #3b82f644; }
+    .status-pill.waiting { background: #78350f33; color: #fcd34d; border: 1px solid #d9770644; }
+    .exec-err-detail { font-size: 0.74rem; color: #f87171; margin-top: 3px; max-width: 340px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .link-n8n { font-size: 0.74rem; color: #38bdf8; text-decoration: none; white-space: nowrap; }
+    .link-n8n:hover { text-decoration: underline; }
+    #exec-count { font-size: 0.78rem; color: #475569; margin-left: auto; }
+    .table-wrap { overflow-x: auto; }
+    #refresh-timer { font-size: 0.72rem; color: #334155; }
+
+    /* ── Email management ── */
+    .email-row { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid #1e293b; }
+    .email-row:last-child { border-bottom:none; }
+    .email-addr { flex:1; font-size:0.88rem; }
+    .email-addr.inactive { color:#475569; text-decoration:line-through; }
+    .toggle-switch { position:relative; width:38px; height:20px; flex-shrink:0; }
+    .toggle-switch input { opacity:0; width:0; height:0; }
+    .toggle-track { position:absolute; inset:0; background:#334155; border-radius:20px; cursor:pointer; transition:background 0.2s; }
+    .toggle-track:before { content:''; position:absolute; width:14px; height:14px; left:3px; top:3px; background:#fff; border-radius:50%; transition:transform 0.2s; }
+    input:checked + .toggle-track { background:#16a34a; }
+    input:checked + .toggle-track:before { transform:translateX(18px); }
+    .btn-icon { background:transparent; border:1px solid #334155; color:#ef4444; padding:4px 9px; border-radius:6px; cursor:pointer; font-size:0.8rem; transition:all 0.15s; }
+    .btn-icon:hover { background:#7f1d1d33; border-color:#ef4444; }
+
+    /* ── Search results ── */
+    .search-row { padding: 10px 0; border-bottom: 1px solid #1e293b; }
+    .search-row:last-child { border-bottom: none; }
+    .search-title { font-size: 0.88rem; font-weight: 500; color: #e2e8f0; margin-bottom: 3px; }
+    .search-title a { color: #38bdf8; text-decoration: none; }
+    .search-title a:hover { text-decoration: underline; }
+    .search-meta  { font-size: 0.75rem; color: #475569; display: flex; gap: 12px; flex-wrap: wrap; }
+    .search-meta span { display: flex; align-items: center; gap: 3px; }
+    mark { background: #ca8a0433; color: #fcd34d; border-radius: 2px; padding: 0 2px; }
+
+    /* ── Alert bar ── */
+    #alert-bar { display:none; border-bottom: 1px solid #334155; }
+    .alert-item { display:flex; align-items:flex-start; gap:10px; padding:9px 24px; font-size:0.82rem; }
+    .alert-item + .alert-item { border-top: 1px solid #ffffff0a; }
+    .alert-error { background:#7f1d1d33; }
+    .alert-warn  { background:#78350f33; }
+    .alert-icon  { flex-shrink:0; font-size:0.95rem; margin-top:1px; }
+    .alert-body  { flex:1; line-height:1.5; }
+    .alert-sub   { font-size:0.74rem; color:#94a3b8; margin-top:2px; }
+    .alert-close { flex-shrink:0; background:none; border:none; color:#475569; cursor:pointer; font-size:1rem; padding:0 4px; }
+    .alert-close:hover { color:#e2e8f0; }
+
+    /* ── KPI cards ── */
+    .kpi-card { display:flex; flex-direction:column; }
+    .kpi-main { font-size: 2.4rem; font-weight: 700; color: #38bdf8; line-height:1; margin: 10px 0 4px; }
+    .kpi-main.kpi-sm { font-size: 1.3rem; color: #e2e8f0; font-weight: 600; }
+    .kpi-sub { font-size: 0.78rem; color: #475569; }
   </style>
 </head>
 <body>
-  <h1><span>🔬</span> EBS Monitor Dashboard</h1>
 
-  <div class="grid">
-    <!-- Service Status -->
-    <div class="card">
-      <div class="card-title">Trạng thái dịch vụ <span id="refresh-timer"></span></div>
-      <div class="svc-row">
-        <div class="dot checking" id="dot-ollama"></div>
-        <span class="svc-name">Ollama (AI Engine)</span>
-        <a href="http://localhost:11434" target="_blank" class="svc-link">:11434</a>
+  <div class="header">
+    <span style="font-size:1.3rem">🔬</span>
+    <h1>EBS Monitor — Admin Dashboard</h1>
+    <span class="sub" id="refresh-timer"></span>
+  </div>
+
+  <div id="alert-bar"></div>
+
+  <div class="tab-nav">
+    <button class="tab-btn active" onclick="switchTab('system',this)">Hệ thống</button>
+    <button class="tab-btn" onclick="switchTab('history',this)" id="tab-history-btn">Lịch sử & Lỗi</button>
+    <button class="tab-btn" onclick="switchTab('email',this)">Quản lý Email</button>
+    <button class="tab-btn" onclick="switchTab('feeds',this)">Quản lý Feeds</button>
+    <button class="tab-btn" onclick="switchTab('stats',this)">Thống kê</button>
+    <button class="tab-btn" onclick="switchTab('search',this)">Tìm kiếm bài báo</button>
+  </div>
+
+  <!-- ═══════════════════════════════ TAB: HỆ THỐNG ═══════════════════════════════ -->
+  <div class="tab-content active" id="tab-system">
+
+    <div class="grid-2" style="margin-bottom:14px">
+      <!-- Service Status -->
+      <div class="card">
+        <div class="card-title">Trạng thái dịch vụ</div>
+        <div class="svc-row">
+          <div class="dot checking" id="dot-ollama"></div>
+          <span class="svc-name">Ollama (AI Engine)</span>
+          <a href="http://localhost:11434" target="_blank" class="svc-link">:11434</a>
+        </div>
+        <div class="svc-row">
+          <div class="dot checking" id="dot-slm"></div>
+          <span class="svc-name">SLM Bridge (API)</span>
+          <a href="http://localhost:3456/health" target="_blank" class="svc-link">:3456</a>
+        </div>
+        <div class="svc-row">
+          <div class="dot checking" id="dot-n8n"></div>
+          <span class="svc-name">n8n (Workflow)</span>
+          <a href="http://localhost:5678" target="_blank" class="svc-link">:5678</a>
+        </div>
+        <div class="row-btns">
+          <button class="btn btn-sm btn-ghost" onclick="refreshStatus()">↻ Làm mới</button>
+        </div>
       </div>
-      <div class="svc-row">
-        <div class="dot checking" id="dot-slm"></div>
-        <span class="svc-name">SLM Bridge (API)</span>
-        <a href="http://localhost:3456/health" target="_blank" class="svc-link">:3456</a>
-      </div>
-      <div class="svc-row">
-        <div class="dot checking" id="dot-n8n"></div>
-        <span class="svc-name">n8n (Workflow)</span>
-        <a href="http://localhost:5678" target="_blank" class="svc-link">:5678</a>
-      </div>
-      <div class="row-btns">
-        <button class="btn btn-sm btn-ghost" onclick="refreshStatus()">↻ Làm mới</button>
+
+      <!-- API Key -->
+      <div class="card">
+        <div class="card-title">n8n API Key</div>
+        <label>Lấy tại: n8n → Settings → n8n API → Create API Key</label>
+        <input type="password" id="apiKey" placeholder="Dán API key vào đây..." autocomplete="off" />
+        <div class="row-btns">
+          <button class="btn btn-sm" onclick="saveAndLoad()">Lưu & tải workflow</button>
+          <button class="btn btn-sm btn-ghost" onclick="toggleKeyVisibility()">👁</button>
+        </div>
       </div>
     </div>
 
-    <!-- API Key -->
+    <!-- Workflows -->
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-title">Workflows</div>
+      <div id="wf-list"><span class="muted">Nhập API key để xem danh sách workflow.</span></div>
+    </div>
+
+    <!-- Log -->
     <div class="card">
-      <div class="card-title">n8n API Key</div>
-      <label>Lấy tại: n8n → Settings → n8n API → Create API Key</label>
-      <input type="password" id="apiKey" placeholder="Dán API key vào đây..." autocomplete="off" />
-      <div class="row-btns">
-        <button class="btn btn-sm" onclick="saveAndLoad()">Lưu & tải workflow</button>
-        <button class="btn btn-sm btn-ghost" onclick="toggleKeyVisibility()">👁</button>
+      <div class="card-title">Nhật ký hoạt động</div>
+      <div class="log-box" id="log"><span class="muted">—</span></div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════════════ TAB: LỊCH SỬ & LỖI ═══════════════════════════════ -->
+  <div class="tab-content" id="tab-history">
+
+    <div class="card">
+      <div class="card-title">Lịch sử thực thi</div>
+
+      <div class="exec-filters">
+        <button class="filter-btn active"  onclick="setFilter('all',  this)">Tất cả</button>
+        <button class="filter-btn f-err"   onclick="setFilter('error',this)">Chỉ lỗi</button>
+        <button class="filter-btn f-ok"    onclick="setFilter('success',this)">Thành công</button>
+        <select id="exec-limit" style="width:auto;padding:4px 8px;font-size:0.78rem" onchange="loadExecutions()">
+          <option value="20">20 gần nhất</option>
+          <option value="50" selected>50 gần nhất</option>
+          <option value="100">100 gần nhất</option>
+        </select>
+        <button class="btn btn-sm btn-ghost" onclick="loadExecutions()">↻ Làm mới</button>
+        <span id="exec-count"></span>
+      </div>
+
+      <div class="table-wrap">
+        <div id="exec-table"><span class="muted">Nhập API key ở tab Hệ thống để xem lịch sử.</span></div>
       </div>
     </div>
+
   </div>
 
-  <!-- Workflows -->
-  <div class="card" style="margin-top:16px">
-    <div class="card-title">Workflows</div>
-    <div id="wf-list"><span class="muted">Nhập API key để xem danh sách workflow.</span></div>
+  <!-- ═══════════════════════════════ TAB: EMAIL ═══════════════════════════════ -->
+  <div class="tab-content" id="tab-email">
+
+    <!-- Thêm email mới -->
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-title">Thêm email nhận cảnh báo</div>
+      <div style="display:flex;gap:8px;align-items:flex-end">
+        <div style="flex:1">
+          <label>Địa chỉ email</label>
+          <input type="email" id="new-email" placeholder="vd: bsnguyenvan@example.com" />
+        </div>
+        <button class="btn" id="btn-add-email" onclick="addEmail()">+ Thêm</button>
+      </div>
+      <div id="email-add-msg" style="font-size:0.8rem;margin-top:8px;min-height:18px"></div>
+    </div>
+
+    <!-- Danh sách email -->
+    <div class="card">
+      <div class="card-title" style="display:flex;align-items:center;gap:8px">
+        Danh sách nhận cảnh báo
+        <button class="btn btn-sm btn-ghost" style="margin-left:auto" onclick="loadEmails()">↻ Làm mới</button>
+      </div>
+      <div id="email-list"><span class="muted">Đang tải...</span></div>
+    </div>
+
   </div>
 
-  <!-- Log -->
-  <div class="card" style="margin-top:16px">
-    <div class="card-title">Nhật ký hoạt động</div>
-    <div class="log-box" id="log"><span class="muted">—</span></div>
+  <!-- ═══════════════════════════════ TAB: FEEDS ═══════════════════════════════ -->
+  <div class="tab-content" id="tab-feeds">
+
+    <!-- Thêm feed mới -->
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-title">Thêm RSS Feed mới</div>
+      <div class="grid-2" style="gap:10px">
+        <div>
+          <label>Tên dashboard</label>
+          <input type="text" id="new-feed-name" placeholder="vd: EIOS Vietnam" />
+        </div>
+        <div>
+          <label>RSS URL</label>
+          <input type="text" id="new-feed-url" placeholder="https://eios.who.int/..." />
+        </div>
+      </div>
+      <div class="row-btns">
+        <button class="btn" id="btn-add-feed" onclick="addFeed()">+ Thêm Feed</button>
+        <span id="feed-add-msg" style="font-size:0.8rem;min-height:18px"></span>
+      </div>
+    </div>
+
+    <!-- Danh sách feeds -->
+    <div class="card">
+      <div class="card-title" style="display:flex;align-items:center;gap:8px">
+        Danh sách RSS Feeds
+        <span style="font-size:0.75rem;color:#475569;font-weight:400">— chỉ feed Active mới được workflow sử dụng</span>
+        <button class="btn btn-sm btn-ghost" style="margin-left:auto" onclick="loadFeeds()">↻ Làm mới</button>
+      </div>
+      <div id="feed-list"><span class="muted">Đang tải...</span></div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════════════ TAB: THỐNG KÊ ═══════════════════════════════ -->
+  <div class="tab-content" id="tab-stats">
+
+    <!-- KPI Cards -->
+    <div class="grid-2" style="margin-bottom:14px" id="kpi-grid">
+      <!-- Feeds -->
+      <div class="card kpi-card">
+        <div class="card-title">Feeds đang hoạt động</div>
+        <div class="kpi-main" id="kpi-feeds">—</div>
+        <div class="kpi-sub" id="kpi-feeds-sub"></div>
+      </div>
+      <!-- Emails -->
+      <div class="card kpi-card">
+        <div class="card-title">Email nhận cảnh báo</div>
+        <div class="kpi-main" id="kpi-emails">—</div>
+        <div class="kpi-sub" id="kpi-emails-sub"></div>
+      </div>
+      <!-- Last run -->
+      <div class="card kpi-card">
+        <div class="card-title">Lần chạy gần nhất</div>
+        <div class="kpi-main kpi-sm" id="kpi-lastrun">—</div>
+        <div class="kpi-sub" id="kpi-lastrun-sub"></div>
+      </div>
+      <!-- Last status -->
+      <div class="card kpi-card">
+        <div class="card-title">Trạng thái lần chạy</div>
+        <div id="kpi-status" style="margin-top:8px">—</div>
+        <div class="kpi-sub" id="kpi-status-wf"></div>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;margin-bottom:10px">
+      <button class="btn btn-sm btn-ghost" onclick="loadStats();loadCharts()">↻ Làm mới tất cả</button>
+    </div>
+
+    <!-- Chart: Articles per day -->
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-title" style="display:flex;align-items:center;gap:8px">
+        Số bài báo mỗi ngày — tháng <span id="chart-month-label" style="color:#e2e8f0;font-weight:600"></span>
+        <span id="chart-articles-total" style="margin-left:auto;font-size:0.78rem;color:#475569"></span>
+      </div>
+      <div id="chart-articles-msg" style="font-size:0.82rem;color:#475569;min-height:20px;margin-bottom:8px"></div>
+      <div style="position:relative;height:220px">
+        <canvas id="chart-articles"></canvas>
+      </div>
+    </div>
+
+    <!-- Phase 2.4: Pie chart EBS vs total -->
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-title">Tỉ lệ phát hiện EBS — tháng hiện tại</div>
+      <div id="chart-pie-msg" style="font-size:0.82rem;color:#475569;min-height:20px;margin-bottom:8px"></div>
+      <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap">
+        <div style="position:relative;width:180px;height:180px;flex-shrink:0">
+          <canvas id="chart-pie"></canvas>
+        </div>
+        <div id="pie-legend" style="font-size:0.84rem;line-height:2"></div>
+      </div>
+    </div>
+
+    <!-- Chart: EBS events per month -->
+    <div class="card">
+      <div class="card-title">Số sự kiện EBS phát hiện — 6 tháng gần nhất</div>
+      <div id="chart-ebs-msg" style="font-size:0.82rem;color:#475569;min-height:20px;margin-bottom:8px"></div>
+      <div style="position:relative;height:200px">
+        <canvas id="chart-ebs"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════════════ TAB: TÌM KIẾM ═══════════════════════════════ -->
+  <div class="tab-content" id="tab-search">
+
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-title">Tìm kiếm bài báo trong EIOSraw</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+        <div style="flex:2;min-width:180px">
+          <label>Từ khóa (tên bệnh, địa điểm, nguồn...)</label>
+          <input type="text" id="search-q" placeholder="vd: cúm, dengue, Hà Nội..." onkeydown="if(event.key==='Enter')searchArticles()"/>
+        </div>
+        <div style="flex:1;min-width:130px">
+          <label>Tháng</label>
+          <select id="search-month"></select>
+        </div>
+        <button class="btn" id="btn-search" onclick="searchArticles()">Tìm kiếm</button>
+        <button class="btn btn-ghost" onclick="clearSearch()">Xóa</button>
+      </div>
+      <div id="search-info" style="font-size:0.78rem;color:#475569;margin-top:8px;min-height:18px"></div>
+    </div>
+
+    <div class="card">
+      <div id="search-results"><span class="muted">Nhập từ khóa và bấm Tìm kiếm.</span></div>
+    </div>
+
   </div>
 
   <script>
+    // ── State ──
     let apiKey = localStorage.getItem('n8n_api_key') || '';
     let refreshCountdown = 30;
+    let currentFilter = 'all';
+    let currentTab = 'system';
+    let errorCount = 0;
 
+    // ── Init ──
     if (apiKey) {
       document.getElementById('apiKey').value = apiKey;
       loadWorkflows();
+      checkAlerts();
     }
     refreshStatus();
     setInterval(() => {
       refreshCountdown--;
-      document.getElementById('refresh-timer').textContent = `(tự làm mới sau ${refreshCountdown}s)`;
+      document.getElementById('refresh-timer').textContent = `Tự làm mới sau ${refreshCountdown}s`;
       if (refreshCountdown <= 0) { refreshStatus(); refreshCountdown = 30; }
     }, 1000);
 
-    function toggleKeyVisibility() {
-      const inp = document.getElementById('apiKey');
-      inp.type = inp.type === 'password' ? 'text' : 'password';
+    // ── Tab navigation ──
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      (btn || document.querySelector(`.tab-btn[onclick*="'${name}'"]`))?.classList.add('active');
+      currentTab = name;
+      if (name === 'history') loadExecutions();
+      if (name === 'email')   loadEmails();
+      if (name === 'feeds')   loadFeeds();
+      if (name === 'stats')   { loadStats(); loadCharts(); }
+      if (name === 'search')  initSearchMonths();
     }
 
+    // ── Service status ──
     async function refreshStatus() {
       refreshCountdown = 30;
-      setDot('dot-ollama', null);
-      setDot('dot-slm', null);
-      setDot('dot-n8n', null);
+      ['dot-ollama','dot-slm','dot-n8n'].forEach(id => setDot(id, null));
       try {
-        const r = await fetch('/api/status');
-        const s = await r.json();
+        const s = await fetch('/api/status').then(r => r.json());
         setDot('dot-ollama', s.ollama);
-        setDot('dot-slm', s.slmBridge);
-        setDot('dot-n8n', s.n8n);
+        setDot('dot-slm',    s.slmBridge);
+        setDot('dot-n8n',    s.n8n);
       } catch (e) {
         addLog('Lỗi kiểm tra trạng thái: ' + e.message, 'err');
       }
@@ -144,31 +452,35 @@
 
     function setDot(id, state) {
       const el = document.getElementById(id);
-      if (state === null) { el.className = 'dot checking'; return; }
-      el.className = 'dot ' + (state ? 'ok' : 'err');
+      el.className = 'dot ' + (state === null ? 'checking' : state ? 'ok' : 'err');
+    }
+
+    // ── API Key ──
+    function toggleKeyVisibility() {
+      const inp = document.getElementById('apiKey');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
     }
 
     function saveAndLoad() {
       apiKey = document.getElementById('apiKey').value.trim();
       if (!apiKey) return addLog('Vui lòng nhập API key', 'warn');
       localStorage.setItem('n8n_api_key', apiKey);
-      addLog('Đã lưu API key. Đang tải danh sách workflow...', 'ok');
+      addLog('Đã lưu API key.', 'ok');
       loadWorkflows();
+      checkAlerts();
     }
 
+    // ── Workflows ──
     async function loadWorkflows() {
       if (!apiKey) return;
       const list = document.getElementById('wf-list');
       list.innerHTML = '<span class="muted">Đang tải...</span>';
       try {
         const r = await fetch('/api/workflows', { headers: { 'X-N8N-API-KEY': apiKey } });
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
         const body = await r.json();
         const workflows = body.data || body || [];
-        if (!workflows.length) {
-          list.innerHTML = '<span class="muted">Không có workflow nào.</span>';
-          return;
-        }
+        if (!workflows.length) { list.innerHTML = '<span class="muted">Không có workflow nào.</span>'; return; }
         list.innerHTML = workflows.map(wf => `
           <div class="wf-row">
             <div>
@@ -176,13 +488,12 @@
               <span class="badge ${wf.active ? 'on' : 'off'}">${wf.active ? 'Active' : 'Inactive'}</span>
             </div>
             <div class="wf-actions">
-              <button class="btn btn-sm btn-green" onclick="runWorkflow('${wf.id}', '${esc(wf.name)}', this)">▶ Chạy</button>
+              <button class="btn btn-sm btn-green" onclick="runWorkflow('${wf.id}','${esc(wf.name)}',this)">▶ Chạy</button>
               <a href="http://localhost:5678/workflow/${wf.id}" target="_blank">
                 <button class="btn btn-sm btn-ghost">Mở n8n</button>
               </a>
             </div>
-          </div>
-        `).join('');
+          </div>`).join('');
         addLog(`Đã tải ${workflows.length} workflow.`, 'ok');
       } catch (e) {
         list.innerHTML = `<span style="color:#f87171">Lỗi: ${e.message}</span>`;
@@ -191,15 +502,11 @@
     }
 
     async function runWorkflow(id, name, btn) {
-      btn.disabled = true;
-      const orig = btn.textContent;
-      btn.textContent = '...';
+      btn.disabled = true; btn.textContent = '...';
       addLog(`Đang trigger "${name}"...`);
       try {
         const r = await fetch(`/api/workflows/${id}/run`, {
-          method: 'POST',
-          headers: { 'X-N8N-API-KEY': apiKey, 'Content-Type': 'application/json' },
-          body: '{}'
+          method: 'POST', headers: { 'X-N8N-API-KEY': apiKey, 'Content-Type': 'application/json' }, body: '{}'
         });
         const data = await r.json();
         if (r.ok) {
@@ -207,21 +514,119 @@
           addLog(`✓ Đã trigger "${name}"${execId ? ' — Execution: ' + execId : ''}`, 'ok');
         } else {
           const msg = data.message || data.error || JSON.stringify(data).slice(0, 120);
-          addLog(`⚠ "${name}": ${msg} → <a href="http://localhost:5678/workflow/${id}" target="_blank" style="color:#38bdf8">Mở n8n chạy thủ công</a>`, 'warn');
+          addLog(`⚠ "${name}": ${msg} → <a href="http://localhost:5678/workflow/${id}" target="_blank" style="color:#38bdf8">Mở n8n</a>`, 'warn');
         }
-      } catch (e) {
-        addLog(`Lỗi kết nối: ${e.message}`, 'err');
-      }
-      btn.disabled = false;
-      btn.textContent = orig;
+      } catch (e) { addLog('Lỗi kết nối: ' + e.message, 'err'); }
+      btn.disabled = false; btn.textContent = '▶ Chạy';
     }
 
+    // ── Execution History ──
+    function setFilter(f, btn) {
+      currentFilter = f;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      loadExecutions();
+    }
+
+    async function loadExecutions() {
+      if (!apiKey) return;
+      const container = document.getElementById('exec-table');
+      const limit = document.getElementById('exec-limit').value;
+      const statusParam = currentFilter === 'all' ? '' : currentFilter;
+      container.innerHTML = '<span class="muted">Đang tải...</span>';
+      document.getElementById('exec-count').textContent = '';
+
+      try {
+        const url = `/api/executions?limit=${limit}${statusParam ? '&status=' + statusParam : ''}`;
+        const r = await fetch(url, { headers: { 'X-N8N-API-KEY': apiKey } });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const body = await r.json();
+        const execs = body.data || [];
+
+        if (!execs.length) {
+          container.innerHTML = '<span class="muted">Không có execution nào.</span>';
+          return;
+        }
+
+        // đếm lỗi để cập nhật badge
+        errorCount = execs.filter(e => e.status === 'error').length;
+        updateErrorBadge();
+
+        document.getElementById('exec-count').textContent = `${execs.length} bản ghi`;
+
+        const rows = execs.map(ex => {
+          const started = ex.startedAt ? new Date(ex.startedAt) : null;
+          const stopped = ex.stoppedAt ? new Date(ex.stoppedAt) : null;
+          const timeStr = started ? started.toLocaleString('vi-VN', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit' }) : '—';
+          const duration = (started && stopped) ? formatDuration(stopped - started) : ex.status === 'running' ? '...' : '—';
+          const wfName = ex.workflowData?.name || ex.workflowId || '—';
+          const wfId = ex.workflowId || '';
+          const errMsg = ex.data?.resultData?.error?.message || ex.data?.resultData?.error?.description || '';
+          const statusHtml = statusPill(ex.status);
+
+          return `<tr>
+            <td style="white-space:nowrap;color:#64748b">${timeStr}</td>
+            <td>
+              <span style="font-size:0.84rem">${esc(wfName)}</span>
+              ${errMsg ? `<div class="exec-err-detail" title="${esc(errMsg)}">⚠ ${esc(errMsg)}</div>` : ''}
+            </td>
+            <td>${statusHtml}</td>
+            <td style="color:#64748b;white-space:nowrap">${duration}</td>
+            <td>
+              ${wfId ? `<a class="link-n8n" href="http://localhost:5678/workflow/${wfId}" target="_blank">Mở n8n ↗</a>` : ''}
+            </td>
+          </tr>`;
+        }).join('');
+
+        container.innerHTML = `
+          <table>
+            <thead><tr>
+              <th>Thời gian</th><th>Workflow</th><th>Trạng thái</th><th>Thời lượng</th><th></th>
+            </tr></thead>
+            <tbody>${rows}</tbody>
+          </table>`;
+      } catch (e) {
+        container.innerHTML = `<span style="color:#f87171">Lỗi: ${e.message}</span>`;
+      }
+    }
+
+    function statusPill(status) {
+      const map = {
+        success: ['success', '✓ Thành công'],
+        error:   ['error',   '✕ Lỗi'],
+        running: ['running', '↻ Đang chạy'],
+        waiting: ['waiting', '⏳ Chờ'],
+      };
+      const [cls, label] = map[status] || ['waiting', status];
+      return `<span class="status-pill ${cls}">${label}</span>`;
+    }
+
+    function formatDuration(ms) {
+      if (ms < 1000) return ms + 'ms';
+      if (ms < 60000) return (ms / 1000).toFixed(1) + 's';
+      const m = Math.floor(ms / 60000), s = Math.floor((ms % 60000) / 1000);
+      return `${m}p${s}s`;
+    }
+
+    function updateErrorBadge() {
+      const btn = document.getElementById('tab-history-btn');
+      const existing = btn.querySelector('.tab-badge');
+      if (existing) existing.remove();
+      if (errorCount > 0) {
+        const badge = document.createElement('span');
+        badge.className = 'tab-badge';
+        badge.textContent = errorCount;
+        btn.appendChild(badge);
+      }
+    }
+
+    // ── Log ──
     const logEl = document.getElementById('log');
     function addLog(msg, type = '') {
       if (logEl.querySelector('.muted')) logEl.innerHTML = '';
       const div = document.createElement('div');
       div.className = 'log-entry ' + type;
-      const time = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const time = new Date().toLocaleTimeString('vi-VN', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
       div.innerHTML = `<span style="color:#334155">${time}</span> ${msg}`;
       logEl.insertBefore(div, logEl.firstChild);
       if (logEl.children.length > 30) logEl.removeChild(logEl.lastChild);
@@ -229,6 +634,559 @@
 
     function esc(str) {
       return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+
+    // ── Email management ─────────────────────────────────────────────────────
+    async function loadEmails() {
+      const el = document.getElementById('email-list');
+      el.innerHTML = '<span class="muted">Đang tải...</span>';
+      try {
+        const r = await fetch('/api/emails');
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const emails = await r.json();
+        if (!emails.length) {
+          el.innerHTML = '<span class="muted">Chưa có email nào. Thêm email ở trên.</span>';
+          return;
+        }
+        el.innerHTML = emails.map(row => {
+          const active = String(row.is_active || '').toUpperCase() === 'TRUE';
+          const emailEnc = encodeURIComponent(row.email);
+          return `
+            <div class="email-row">
+              <span class="email-addr ${active ? '' : 'inactive'}" id="ea-${emailEnc}">${esc(row.email)}</span>
+              <label class="toggle-switch" title="${active ? 'Đang bật — bấm để tắt' : 'Đang tắt — bấm để bật'}">
+                <input type="checkbox" ${active ? 'checked' : ''} onchange="toggleEmail('${esc(row.email)}', this.checked, this)">
+                <span class="toggle-track"></span>
+              </label>
+              <button class="btn-icon" onclick="deleteEmail('${esc(row.email)}', this)" title="Xóa">✕</button>
+            </div>`;
+        }).join('');
+      } catch (e) {
+        el.innerHTML = `<span style="color:#f87171">Lỗi: ${e.message}<br>Đảm bảo n8n đang chạy và workflow EBS Sheets Proxy đã được kích hoạt.</span>`;
+      }
+    }
+
+    async function addEmail() {
+      const input = document.getElementById('new-email');
+      const msg   = document.getElementById('email-add-msg');
+      const btn   = document.getElementById('btn-add-email');
+      const email = input.value.trim();
+      if (!email || !email.includes('@')) { msg.style.color='#f87171'; msg.textContent='Email không hợp lệ.'; return; }
+      btn.disabled = true; msg.style.color='#94a3b8'; msg.textContent='Đang thêm...';
+      try {
+        const r = await fetch('/api/emails', {
+          method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ email }),
+        });
+        const data = await r.json();
+        if (r.ok) {
+          msg.style.color='#4ade80'; msg.textContent=`Đã thêm ${email}.`;
+          input.value = '';
+          await loadEmails();
+        } else {
+          msg.style.color='#f87171'; msg.textContent='Lỗi: ' + (data.error || JSON.stringify(data));
+        }
+      } catch (e) { msg.style.color='#f87171'; msg.textContent='Lỗi kết nối: ' + e.message; }
+      btn.disabled = false;
+    }
+
+    async function toggleEmail(email, newActive, checkbox) {
+      checkbox.disabled = true;
+      const is_active = newActive ? 'TRUE' : 'FALSE';
+      try {
+        const r = await fetch('/api/emails/' + encodeURIComponent(email), {
+          method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ is_active }),
+        });
+        if (r.ok) {
+          const addrEl = document.getElementById('ea-' + encodeURIComponent(email));
+          if (addrEl) addrEl.className = 'email-addr ' + (newActive ? '' : 'inactive');
+        } else {
+          checkbox.checked = !newActive; // rollback
+          addLog('Lỗi toggle email: ' + email, 'err');
+        }
+      } catch (e) {
+        checkbox.checked = !newActive;
+        addLog('Lỗi kết nối: ' + e.message, 'err');
+      }
+      checkbox.disabled = false;
+    }
+
+    // ── Feed management ──────────────────────────────────────────────────────
+    async function loadFeeds() {
+      const el = document.getElementById('feed-list');
+      el.innerHTML = '<span class="muted">Đang tải...</span>';
+      try {
+        const r = await fetch('/api/feeds');
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const feeds = await r.json();
+        if (!feeds.length) {
+          el.innerHTML = '<span class="muted">Chưa có feed nào. Thêm feed ở trên.</span>';
+          return;
+        }
+        el.innerHTML = `
+          <table style="width:100%">
+            <thead><tr>
+              <th>Tên Dashboard</th>
+              <th>RSS URL</th>
+              <th style="width:80px;text-align:center">Active</th>
+              <th style="width:60px"></th>
+            </tr></thead>
+            <tbody>
+              ${feeds.map(row => {
+                const active = String(row.is_active || '').toUpperCase() === 'TRUE';
+                const urlEnc = encodeURIComponent(row.rss_url);
+                return `<tr>
+                  <td style="font-size:0.87rem;font-weight:500">${esc(row.dashboard_name || '—')}</td>
+                  <td>
+                    <a href="${esc(row.rss_url)}" target="_blank"
+                       style="font-size:0.78rem;color:#38bdf8;word-break:break-all;text-decoration:none"
+                       title="${esc(row.rss_url)}">${esc(truncate(row.rss_url, 60))}</a>
+                  </td>
+                  <td style="text-align:center">
+                    <label class="toggle-switch" title="${active ? 'Đang bật' : 'Đang tắt'}">
+                      <input type="checkbox" ${active ? 'checked' : ''} onchange="toggleFeed('${esc(row.rss_url)}', this.checked, this)">
+                      <span class="toggle-track"></span>
+                    </label>
+                  </td>
+                  <td style="text-align:center">
+                    <button class="btn-icon" onclick="deleteFeed('${esc(row.rss_url)}', '${esc(row.dashboard_name)}', this)" title="Xóa">✕</button>
+                  </td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>`;
+      } catch (e) {
+        el.innerHTML = `<span style="color:#f87171">Lỗi: ${e.message}<br>Đảm bảo n8n đang chạy và workflow EBS Sheets Proxy đã được kích hoạt.</span>`;
+      }
+    }
+
+    async function addFeed() {
+      const nameEl = document.getElementById('new-feed-name');
+      const urlEl  = document.getElementById('new-feed-url');
+      const msg    = document.getElementById('feed-add-msg');
+      const btn    = document.getElementById('btn-add-feed');
+      const name   = nameEl.value.trim();
+      const url    = urlEl.value.trim();
+      if (!name) { msg.style.color='#f87171'; msg.textContent='Vui lòng nhập tên dashboard.'; return; }
+      if (!url || !url.startsWith('http')) { msg.style.color='#f87171'; msg.textContent='URL không hợp lệ.'; return; }
+      btn.disabled = true; msg.style.color='#94a3b8'; msg.textContent='Đang thêm...';
+      try {
+        const r = await fetch('/api/feeds', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ dashboard_name: name, rss_url: url }),
+        });
+        const data = await r.json();
+        if (r.ok) {
+          msg.style.color='#4ade80'; msg.textContent=`Đã thêm "${name}".`;
+          nameEl.value = ''; urlEl.value = '';
+          await loadFeeds();
+        } else {
+          msg.style.color='#f87171'; msg.textContent='Lỗi: ' + (data.error || JSON.stringify(data));
+        }
+      } catch (e) { msg.style.color='#f87171'; msg.textContent='Lỗi kết nối: ' + e.message; }
+      btn.disabled = false;
+    }
+
+    async function toggleFeed(rss_url, newActive, checkbox) {
+      checkbox.disabled = true;
+      const is_active = newActive ? 'TRUE' : 'FALSE';
+      try {
+        const r = await fetch('/api/feeds', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ rss_url, is_active }),
+        });
+        if (!r.ok) { checkbox.checked = !newActive; addLog('Lỗi toggle feed', 'err'); }
+      } catch (e) { checkbox.checked = !newActive; addLog('Lỗi kết nối: ' + e.message, 'err'); }
+      checkbox.disabled = false;
+    }
+
+    async function deleteFeed(rss_url, name, btn) {
+      if (!confirm(`Xóa feed "${name}"?\n${rss_url}`)) return;
+      btn.disabled = true;
+      try {
+        const r = await fetch('/api/feeds', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ rss_url }),
+        });
+        if (r.ok) { await loadFeeds(); }
+        else { const d = await r.json().catch(()=>({})); addLog('Lỗi xóa feed: ' + (d.error || r.status), 'err'); btn.disabled = false; }
+      } catch (e) { addLog('Lỗi kết nối: ' + e.message, 'err'); btn.disabled = false; }
+    }
+
+    function truncate(str, max) {
+      return str.length > max ? str.slice(0, max) + '…' : str;
+    }
+
+    // ── Alert banners ─────────────────────────────────────────────────────────
+    let dismissedAlerts = new Set();
+
+    async function checkAlerts() {
+      if (!apiKey) return;
+      const alerts = [];
+      try {
+        const r = await fetch('/api/executions?limit=50', { headers: { 'X-N8N-API-KEY': apiKey } });
+        if (!r.ok) return;
+        const body = await r.json();
+        const execs = (body.data || []);
+
+        // 1. Lần chạy gần nhất bị lỗi
+        const last = execs[0];
+        if (last && last.status === 'error') {
+          const t = new Date(last.startedAt).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+          const wf = last.workflowData?.name || 'Không rõ';
+          const errMsg = last.data?.resultData?.error?.message || last.data?.resultData?.error?.description || '';
+          alerts.push({ id:'last-failed', type:'error',
+            msg: `Workflow "<b>${esc(wf)}</b>" thất bại lúc ${t}`,
+            sub: errMsg ? errMsg.slice(0, 120) : '',
+          });
+        }
+
+        // 2. Không có lần chạy thành công nào trong 25 giờ
+        const lastOk = execs.find(e => e.status === 'success');
+        if (lastOk) {
+          const ago = Date.now() - new Date(lastOk.startedAt).getTime();
+          if (ago > 25 * 3600 * 1000) {
+            const h = Math.floor(ago / 3600000);
+            alerts.push({ id:'no-run-25h', type:'warn',
+              msg: `Không có lần chạy thành công nào trong <b>${h} giờ qua</b>`,
+              sub: 'Kiểm tra workflow có đang được kích hoạt và schedule đúng không.',
+            });
+          }
+        }
+
+        // 3. Lỗi OAuth / credential
+        const oauthErr = execs.find(e => {
+          const m = (e.data?.resultData?.error?.message || '').toLowerCase();
+          return m.includes('oauth') || m.includes('token expired') || m.includes('unauthorized') || m.includes('credential');
+        });
+        if (oauthErr) {
+          alerts.push({ id:'oauth-err', type:'warn',
+            msg: 'Phát hiện lỗi xác thực <b>OAuth / Google Token</b>',
+            sub: 'Vào n8n → Credentials → Google Sheets → Test connection để làm mới token.',
+          });
+        }
+      } catch { return; }
+
+      renderAlerts(alerts.filter(a => !dismissedAlerts.has(a.id)));
+    }
+
+    function renderAlerts(alerts) {
+      const bar = document.getElementById('alert-bar');
+      if (!alerts.length) { bar.style.display = 'none'; bar.innerHTML = ''; return; }
+      bar.style.display = 'block';
+      bar.innerHTML = alerts.map(a => `
+        <div class="alert-item ${a.type === 'error' ? 'alert-error' : 'alert-warn'}">
+          <span class="alert-icon">${a.type === 'error' ? '✕' : '⚠'}</span>
+          <div class="alert-body">
+            <span>${a.msg}</span>
+            ${a.sub ? `<div class="alert-sub">${esc(a.sub)}</div>` : ''}
+          </div>
+          <a href="#" onclick="switchTab('history');return false"
+             style="font-size:0.76rem;color:#38bdf8;white-space:nowrap;text-decoration:none">Xem lịch sử ↗</a>
+          <button class="alert-close" onclick="dismissedAlerts.add('${a.id}');checkAlerts()" title="Ẩn">×</button>
+        </div>`).join('');
+    }
+
+    // Chạy khi load và mỗi 5 phút
+    setInterval(checkAlerts, 5 * 60 * 1000);
+
+    // ── Charts ───────────────────────────────────────────────────────────────
+    let chartArticles = null;
+    let chartEbs      = null;
+
+    const CHART_DEFAULTS = {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1e293b', titleColor: '#94a3b8', bodyColor: '#e2e8f0' } },
+      scales: {
+        x: { ticks: { color: '#475569', font: { size: 11 } }, grid: { color: '#1e293b' } },
+        y: { ticks: { color: '#475569', font: { size: 11 }, precision: 0 }, grid: { color: '#1e3a5f33' }, beginAtZero: true },
+      },
+    };
+
+    async function loadCharts() {
+      await Promise.all([loadArticlesChart(), loadEbsChart(), loadPieChart()]);
+    }
+
+    async function loadArticlesChart() {
+      const msgEl   = document.getElementById('chart-articles-msg');
+      const totalEl = document.getElementById('chart-articles-total');
+      const labelEl = document.getElementById('chart-month-label');
+      msgEl.textContent = 'Đang tải...';
+
+      try {
+        const r = await fetch('/api/stats/articles');
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const { tab, total, byDay } = await r.json();
+
+        const now = new Date();
+        const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        const prefix = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+        labelEl.textContent = `${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()}`;
+        totalEl.textContent = `Tổng: ${total} bài`;
+
+        const labels = Array.from({ length: daysInMonth }, (_, i) => i + 1);
+        const values = labels.map(d => byDay[`${prefix}-${String(d).padStart(2,'0')}`] || 0);
+
+        msgEl.textContent = total === 0
+          ? `Tab "${tab}" chưa có dữ liệu hoặc chưa tồn tại.`
+          : '';
+
+        const ctx = document.getElementById('chart-articles').getContext('2d');
+        if (chartArticles) chartArticles.destroy();
+        chartArticles = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{
+              data: values,
+              backgroundColor: '#0ea5e966',
+              borderColor: '#38bdf8',
+              borderWidth: 1,
+              borderRadius: 4,
+            }],
+          },
+          options: { ...CHART_DEFAULTS,
+            plugins: { ...CHART_DEFAULTS.plugins,
+              tooltip: { ...CHART_DEFAULTS.plugins.tooltip,
+                callbacks: { title: ([i]) => `Ngày ${i.label}`, label: (i) => `${i.raw} bài` },
+              },
+            },
+          },
+        });
+      } catch (e) {
+        msgEl.style.color = '#f87171';
+        msgEl.textContent = 'Lỗi: ' + e.message + (e.message.includes('fetch') ? ' — n8n chưa chạy?' : '');
+      }
+    }
+
+    async function loadEbsChart() {
+      const msgEl = document.getElementById('chart-ebs-msg');
+      msgEl.textContent = 'Đang tải...';
+
+      try {
+        const r = await fetch('/api/stats/ebs');
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const months = await r.json();
+
+        msgEl.textContent = months.every(m => m.count === 0)
+          ? 'Chưa có dữ liệu — cần n8n đang chạy và đã deploy proxy.'
+          : '';
+
+        const ctx = document.getElementById('chart-ebs').getContext('2d');
+        if (chartEbs) chartEbs.destroy();
+        chartEbs = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: months.map(m => m.label),
+            datasets: [{
+              data: months.map(m => m.count),
+              borderColor: '#22d3ee',
+              backgroundColor: '#22d3ee22',
+              fill: true,
+              tension: 0.35,
+              pointBackgroundColor: '#22d3ee',
+              pointRadius: 5,
+            }],
+          },
+          options: { ...CHART_DEFAULTS,
+            plugins: { ...CHART_DEFAULTS.plugins,
+              tooltip: { ...CHART_DEFAULTS.plugins.tooltip,
+                callbacks: { label: (i) => `${i.raw} sự kiện EBS` },
+              },
+            },
+          },
+        });
+      } catch (e) {
+        msgEl.style.color = '#f87171';
+        msgEl.textContent = 'Lỗi: ' + e.message;
+      }
+    }
+
+    async function loadPieChart() {
+      const msgEl = document.getElementById('chart-pie-msg');
+      const legEl = document.getElementById('pie-legend');
+      msgEl.textContent = 'Đang tải...';
+      try {
+        const [artR, ebsR] = await Promise.all([
+          fetch('/api/stats/articles').then(r => r.json()),
+          fetch('/api/stats/ebs').then(r => r.json()),
+        ]);
+        const totalArticles = artR.total || 0;
+        const now = new Date();
+        const curLabel = `${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()}`;
+        const curMonth = Array.isArray(ebsR) ? ebsR.find(m => m.label === curLabel) : null;
+        const ebsCount = curMonth ? curMonth.count : 0;
+        const other    = Math.max(0, totalArticles - ebsCount);
+
+        msgEl.textContent = totalArticles === 0
+          ? 'Chưa có dữ liệu tháng này — cần n8n đang chạy.' : '';
+
+        const ctx = document.getElementById('chart-pie').getContext('2d');
+        if (window._chartPie) window._chartPie.destroy();
+        window._chartPie = new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels: ['Sự kiện EBS', 'Bài thường'],
+            datasets: [{
+              data: [ebsCount, other || (totalArticles === 0 ? 1 : 0)],
+              backgroundColor: ['#0ea5e9cc', '#334155'],
+              borderColor: ['#38bdf8', '#475569'],
+              borderWidth: 1,
+            }],
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false, cutout: '65%',
+            plugins: {
+              legend: { display: false },
+              tooltip: { backgroundColor: '#1e293b', titleColor: '#94a3b8', bodyColor: '#e2e8f0',
+                callbacks: { label: i => ` ${i.label}: ${i.raw} (${totalArticles ? Math.round(i.raw/totalArticles*100) : 0}%)` },
+              },
+            },
+          },
+        });
+
+        legEl.innerHTML = `
+          <div><span style="color:#38bdf8">●</span> Sự kiện EBS: <b style="color:#e2e8f0">${ebsCount}</b></div>
+          <div><span style="color:#475569">●</span> Bài thường: <b style="color:#e2e8f0">${other}</b></div>
+          <div style="margin-top:6px;color:#64748b">Tổng bài đọc: ${totalArticles}</div>
+          ${totalArticles ? `<div style="color:#64748b">Tỉ lệ EBS: ${Math.round(ebsCount/totalArticles*100)}%</div>` : ''}`;
+      } catch (e) {
+        msgEl.style.color = '#f87171';
+        msgEl.textContent = 'Lỗi: ' + e.message;
+      }
+    }
+
+    // ── Search ───────────────────────────────────────────────────────────────
+    function initSearchMonths() {
+      const sel = document.getElementById('search-month');
+      if (sel.options.length) return;
+      const now = new Date();
+      for (let i = 0; i < 6; i++) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const val = `${d.getFullYear()}_${String(d.getMonth()+1).padStart(2,'0')}`;
+        const lbl = `${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+        const opt = new Option(lbl, val);
+        sel.appendChild(opt);
+      }
+    }
+
+    async function searchArticles() {
+      const q     = document.getElementById('search-q').value.trim();
+      const month = document.getElementById('search-month').value;
+      const info  = document.getElementById('search-info');
+      const res   = document.getElementById('search-results');
+      const btn   = document.getElementById('btn-search');
+
+      if (!q || q.length < 2) { info.style.color='#f87171'; info.textContent='Nhập ít nhất 2 ký tự.'; return; }
+      btn.disabled = true; info.style.color='#475569'; info.textContent='Đang tìm...';
+      res.innerHTML = '<span class="muted">Đang tải...</span>';
+
+      try {
+        const r = await fetch(`/api/search?q=${encodeURIComponent(q)}&month=${month}`);
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error || 'HTTP ' + r.status);
+
+        info.style.color = '#4ade80';
+        info.textContent = `Tìm thấy ${data.found} / ${data.total} bài trong tab "${data.tab}"`;
+
+        if (!data.results.length) {
+          res.innerHTML = '<span class="muted">Không tìm thấy bài nào phù hợp.</span>';
+          btn.disabled = false; return;
+        }
+
+        const kw = q.toLowerCase();
+        function highlight(str) {
+          if (!str) return '—';
+          const s = esc(String(str));
+          return s.replace(new RegExp(esc(q), 'gi'), m => `<mark>${m}</mark>`);
+        }
+
+        res.innerHTML = data.results.map(row => {
+          const title   = row.title || row.Title || row.headline || '';
+          const url     = row.link || row.url || row.Link || row.URL || '';
+          const pub     = row.pubDate || row.pub_date || row['Pub Date'] || row.date || '';
+          const source  = row.source || row.feed || row.dashboard_name || row.Feed || '';
+          const dateStr = pub ? new Date(pub).toLocaleDateString('vi-VN') : '';
+
+          return `<div class="search-row">
+            <div class="search-title">
+              ${url
+                ? `<a href="${esc(url)}" target="_blank">${highlight(title || url)}</a>`
+                : `<span>${highlight(title || '(không có tiêu đề)')}</span>`}
+            </div>
+            <div class="search-meta">
+              ${dateStr ? `<span>📅 ${dateStr}</span>` : ''}
+              ${source  ? `<span>📡 ${highlight(source)}</span>` : ''}
+            </div>
+          </div>`;
+        }).join('');
+      } catch (e) {
+        info.style.color = '#f87171';
+        info.textContent = 'Lỗi: ' + e.message + (e.message.includes('fetch') ? ' — n8n chưa chạy?' : '');
+        res.innerHTML = '';
+      }
+      btn.disabled = false;
+    }
+
+    function clearSearch() {
+      document.getElementById('search-q').value = '';
+      document.getElementById('search-info').textContent = '';
+      document.getElementById('search-results').innerHTML = '<span class="muted">Nhập từ khóa và bấm Tìm kiếm.</span>';
+    }
+
+    // ── Stats / KPI ──────────────────────────────────────────────────────────
+    async function loadStats() {
+      ['kpi-feeds','kpi-emails','kpi-lastrun'].forEach(id => {
+        document.getElementById(id).textContent = '…';
+      });
+      document.getElementById('kpi-status').innerHTML = '…';
+      try {
+        const headers = apiKey ? { 'X-N8N-API-KEY': apiKey } : {};
+        const r = await fetch('/api/stats', { headers });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const d = await r.json();
+
+        document.getElementById('kpi-feeds').textContent = d.activeFeeds ?? '—';
+        document.getElementById('kpi-feeds-sub').textContent =
+          d.totalFeeds != null ? `trên tổng ${d.totalFeeds} feed` : '';
+
+        document.getElementById('kpi-emails').textContent = d.activeEmails ?? '—';
+        document.getElementById('kpi-emails-sub').textContent =
+          d.totalEmails != null ? `trên tổng ${d.totalEmails} địa chỉ` : '';
+
+        if (d.lastRun) {
+          const t = new Date(d.lastRun.startedAt);
+          document.getElementById('kpi-lastrun').textContent =
+            t.toLocaleString('vi-VN', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
+          document.getElementById('kpi-lastrun-sub').textContent = d.lastRun.workflowName || '';
+          document.getElementById('kpi-status').innerHTML = statusPill(d.lastRun.status);
+          document.getElementById('kpi-status-wf').textContent = d.lastRun.workflowName || '';
+        } else {
+          document.getElementById('kpi-lastrun').textContent = 'Chưa có';
+          document.getElementById('kpi-lastrun-sub').textContent = apiKey ? '' : 'Cần API key để xem';
+          document.getElementById('kpi-status').innerHTML = '<span class="muted">—</span>';
+        }
+      } catch (e) {
+        document.getElementById('kpi-feeds').textContent = '!';
+        document.getElementById('kpi-feeds-sub').textContent = e.message;
+      }
+    }
+
+    async function deleteEmail(email, btn) {
+      if (!confirm(`Xóa "${email}" khỏi danh sách cảnh báo?`)) return;
+      btn.disabled = true;
+      try {
+        const r = await fetch('/api/emails/' + encodeURIComponent(email), { method: 'DELETE' });
+        if (r.ok) {
+          await loadEmails();
+        } else {
+          const data = await r.json().catch(() => ({}));
+          addLog('Lỗi xóa email: ' + (data.error || r.status), 'err');
+          btn.disabled = false;
+        }
+      } catch (e) { addLog('Lỗi kết nối: ' + e.message, 'err'); btn.disabled = false; }
     }
   </script>
 </body>
